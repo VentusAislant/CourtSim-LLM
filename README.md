@@ -1,21 +1,24 @@
 # 🏛️ CourtSim-LLM  
+
+[中文](README_zh-CN.md)
+
 **Fine-tuning Large Language Models with Multi-turn Dialogues for Chinese Mock Trial**
 
-> *“Enhancing Legal Education with AI-Powered Mock Trial Simulations.”*
+> *"Enhancing Legal Education with AI-Powered Mock Trial Simulations."*
 
 ---
 
 ## 📘 Overview
 
-**CourtSim-LLM** 是一个专为中国法学教育设计的模拟法庭大语言模型（LLM）。  
-它基于多轮法庭对话数据集 **CourtSim-Law Datasets**，利用 **XTuner** 框架在开源模型 *InternLM2-Chat-7B* 上进行 LoRA 微调，  
-可生成完整法庭流程的高质量模拟辩论与判决。
+**CourtSim-LLM** is a large language model (LLM) for simulated court trials specifically designed for Chinese legal education.  
+It is based on multi-turn court dialogue datasets **CourtSim-Law Datasets**, utilizing the **XTuner** framework to perform LoRA fine-tuning on the open-source model *InternLM2-Chat-7B*.  
+This enables the generation of high-quality mock debates and judgments that follow complete court procedures.
 
 ### 🎯 Highlights
-- 💬 **多轮法庭对话生成**：覆盖开庭、调查、辩论、判决全流程  
-- ⚖️ **双模型协作**：Plaintiff（原告）与 Defendant（被告）双模型对抗  
-- 🧠 **逻辑推理判决**：采用三段论推理方式生成裁判文书  
-- 🇨🇳 **中文法律优化**：面向中国民事诉讼体系和法律语境  
+- 💬 **Multi-turn Court Dialogue Generation**: Covers complete court procedures including opening statements, investigation, debate, and judgment  
+- ⚖️ **Dual Model Collaboration**: Plaintiff and Defendant dual models 
+- 🧠 **Logical Reasoning Judgments**: Generates court documents using syllogistic reasoning 
+- 🇨🇳 **Chinese Legal Optimization**: Designed for Chinese civil litigation system and legal context 
 
 ---
 
@@ -28,72 +31,89 @@ git clone https://github.com/VentusAislant/CourtSim-LLM.git
 cd CourtSim-LLM
 pip install -e .
 
-# 或手动安装核心依赖
+# Or manually install core dependencies
 # pip install torch transformers xtuner datasets peft bitsandbytes accelerate sentencepiece streamlit
 ```
 
 ### 2️⃣ Training with XTuner
 
 ```shell
-# 训练被告模型
-xtuner train ./cfgs/defendant_model.py --deepspeed deepspeed_zero2
+# Train defendant model
+xtuner train ./cfgs/defendant_model.py --deepspeed deepspeed_zero3
 
-# 训练原告模型
-xtuner train ./cfgs/plaintiff_model.py --deepspeed deepspeed_zero2
+# Train plaintiff model
+xtuner train ./cfgs/plaintiff_model.py --deepspeed deepspeed_zero3
 ```
 
-配置文件位于 `cfgs/`：
-- `defendant_model.py` – 被告模型配置  
-- `plaintiff_model.py` – 原告模型配置 
+Configuration files are located in `cfgs/`:
+- `defendant_model.py` – Defendant model configuration  
+- `plaintiff_model.py` – Plaintiff model configuration 
 
 ---
 
+## 📦 Model Weight Download 
+
+| Platform     | Link                                               | Password | Description                      |
+| ------------ | -------------------------------------------------- | -------- | -------------------------------- |
+| Hugging Face | https://huggingface.co/VentusAislant/CourtSim-LLM/ | -        | Official Hugging Face model hub  |
+| Baidu Netdisk| https://pan.baidu.com/s/1N8Dm_WZqN12PjZSh53dycQ    | 7yyh     | Baidu Netdisk share              |
+
 ## 📚 Dataset
 
-### 📁 CourtSim-Law Datasets
-- 来源：1 万+ 公开判决文书，筛选后 2,896 条高质量案例  
-- 格式：多轮对话形式，包含完整法庭流程  
-- 经过匿名化与人工审校  
+Dataset construction steps:
+- Collect real court cases: Select high-quality cases from public judgments.
+- Abstract court procedures:
+  - Court statements
+  - Evidence presentation and cross-examination
+  - Court debate
+  - Panel judgment
+- Design prompt templates: Carefully design question-and-answer generation prompts for plaintiff and defendant.
+- Generate training data: Use Qwen large model to generate multi-turn dialogue training samples for plaintiff and defendant.
+- Data cleaning and review: Remove sensitive information, ensure data anonymization, and conduct manual review.
 
-示例（JSON 结构说明）：
-
+Example (JSON structure):
+```json
     {
       "conversations": [
-        {"input": "案件事实与背景...", "output": "原告陈述..."},
-        {"input": "被告回应...", "output": "法庭质询..."}
+        {"input": "Case facts and background...", "output": "Plaintiff statement..."},
+        {"input": "Defendant response...", "output": "Court inquiry..."},
+        ...
       ]
     }
+```
+> ⚠️ Note: Currently the dataset is not open. If you need access, please contact TODO.
 
 ---
 
 ## 🧠 Inference Example
 
-    from transformers import AutoTokenizer, AutoModelForCausalLM
-    import torch
-    
-    model_path = "path/to/defendant_model"
-    tokenizer = AutoTokenizer.from_pretrained(model_path)
-    model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=torch.float16, device_map="auto")
-    
-    prompt = """原告与被告签订合同后...请被告方陈述理由。"""
-    inputs = tokenizer(prompt, return_tensors="pt")
-    
-    with torch.no_grad():
-        outputs = model.generate(**inputs, max_new_tokens=512, temperature=0.7)
-    
-    print(tokenizer.decode(outputs[0], skip_special_tokens=True))
+```shell
+bash scripts/deploy.sh
+```
 
 ---
 
 ## 📊 Evaluation
 
-| Model | F1 | Precision | Recall | BLEU |
-|--------|----|------------|---------|-------|
-| InternLM2-Chat-7B | 64.05 | 63.33 | 77.12 | 22.51 |
-| CourtSim-LLM (Plaintiff) | **75.12** | **77.33** | **79.03** | **44.54** |
-| CourtSim-LLM (Defendant) | **74.99** | **79.17** | **75.30** | **44.39** |
+| Model                                   | F1        | Precision | Recall    | BLEU      | BLEU-1    | BLEU-2    | BLEU-3    |
+| --------------------------------------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- |
+| InternLM2-Chat-7B                       | 64.05     | 63.33     | 77.12     | 22.51     | 33.10     | 24.50     | 19.98     |
+| LawGPT-LoRA-7B                          | 1.98      | 1.02      | 33.33     | 6.81e-154 | 0.76      | 0.51      | 7.42e-307 |
+| Lawer_LLaMA-13B-V2                      | 51.92     | 56.46     | 64.12     | 12.81     | 22.71     | 14.59     | 10.72     |
+| ChatLaw2_Plain_7B                       | 62.61     | 67.64     | 70.21     | 24.46     | 34.44     | 26.35     | 22.07     |
+| CourtSim-LLM (Plaintiff_Model_1000step) | **75.12** | 77.33     | 79.04     | 44.54     | **54.98** | 46.36     | 41.49     |
+| CourtSim-LLM (Plaintiff_Model)          | 74.82     | **78.04** | **79.13** | **45.12** | 54.75     | **46.90** | **42.34** |
 
-> CourtSim-LLM 在全部指标上均显著优于现有中文法律大模型（LaWGPT、ChatLaw、LawyerLLaMA 等）。
+| Model                                   | F1        | Precision | Recall    | BLEU      | BLEU-1    | BLEU-2    |
+| --------------------------------------- | --------- | --------- | --------- | --------- | --------- | --------- |
+| InternLM2-Chat-7B                       | 63.16     | 65.62     | 68.99     | 23.05     | 36.30     | 25.66     |
+| LawGPT-LoRA-7B                          | 25.24     | 35.59     | 30.88     | 1.95      | 6.09      | 2.57      |
+| Lawer_LLaMA-13B-V2                      | 49.84     | 57.92     | 55.20     | 12.03     | 22.89     | 14.04     |
+| ChatLaw2_Plain_7B                       | 56.31     | 66.71     | 56.65     | 22.06     | 32.48     | 24.16     |
+| CourtSim-LLM (Defendant_Model_1000step) | 73.44     | 78.71     | 73.60     | 42.58     | 54.01     | 44.64     |
+| CourtSim-LLM (Defendant_Model)          | **74.99** | **79.17** | **75.31** | **44.39** | **55.94** | **46.45** |
+
+> CourtSim-LLM significantly outperforms existing Chinese legal large models (LaWGPT, ChatLaw, LawyerLLaMA, etc.) on all metrics.
 
 ---
 
@@ -104,5 +124,7 @@ xtuner train ./cfgs/plaintiff_model.py --deepspeed deepspeed_zero2
   title={CourtSim-LLM: Fine-tuning Large Language Models with Multiturn Dialogues for Chinese Mock Trial},
   author={},
   year={2024},
-  url={https://github.com/VentusAislant/CourtSim-LLM}
+  url={}
 }
+```
+

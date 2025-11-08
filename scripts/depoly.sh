@@ -12,5 +12,5 @@ fi
 
 LLM="./pretrained_models/internlm2-chat-7b"
 PROMPT_TEMPLATE="internlm2_chat"
-SYSTEM_TEMPLATE=""
+SYSTEM_TEMPLATE="alpaca"
 xtuner chat $LLM --adapter $ADAPTER --prompt-template $PROMPT_TEMPLATE --system-template $SYSTEM_TEMPLATE
