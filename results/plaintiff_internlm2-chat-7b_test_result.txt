@@ -1,0 +1,9 @@
+Metric          Performance
+------------  -------------
+f1 score            64.0528
+precision           63.3285
+recall              77.1228
+bleu_score          22.5129
+bleu_score_1        33.1048
+bleu_score_2        24.4989
+bleu_score_3        19.9813
